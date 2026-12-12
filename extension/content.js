@@ -12,6 +12,33 @@ function detectTimeMode(timeString) {
   return 'Rapid';
 }
 
+function extractPlayerDetails(container, fallbackName) {
+  let username = fallbackName;
+  let rating = '';
+  let avatar = '';
+
+  if (container) {
+    const nameEl =
+      container.querySelector('[data-test-element="user-tagline-username"]') ||
+      container.querySelector('.user-username-component');
+
+    const ratingEl =
+      container.querySelector('[class*="cc-user-rating"]') ||
+      container.querySelector('[data-test-element="user-tagline-rating"]');
+
+    const avatarEl = container.querySelector('.cc-avatar-img');
+
+    if (nameEl) username = nameEl.innerText.trim();
+    if (ratingEl) {
+      // Strip parentheses so "(1450)" becomes "1450" for server.js
+      rating = ratingEl.innerText.replace(/[()]/g, '').trim();
+    }
+    if (avatarEl && avatarEl.src) avatar = avatarEl.src;
+  }
+
+  return { username, rating, avatar };
+}
+
 function scrapeGameData() {
   if (!socket || socket.readyState !== WebSocket.OPEN) return;
 
@@ -36,19 +63,12 @@ function scrapeGameData() {
     document.querySelector('.board-layout-top') ||
     document.querySelector('#board-layout-player-top');
 
-  let opponentName = 'Opponent';
-  let opponentRating = '';
-  let opponentAvatar = '';
+  const bottomPlayer =
+    document.querySelector('.board-layout-bottom') ||
+    document.querySelector('#board-layout-player-bottom');
 
-  if (topPlayer) {
-    const nameEl = topPlayer.querySelector('[data-test-element="user-tagline-username"]');
-    const ratingEl = topPlayer.querySelector('[class*="cc-user-rating"]');
-    const avatarEl = topPlayer.querySelector('.cc-avatar-img');
-
-    if (nameEl) opponentName = nameEl.innerText.trim();
-    if (ratingEl) opponentRating = ratingEl.innerText.trim();
-    if (avatarEl && avatarEl.src) opponentAvatar = avatarEl.src;
-  }
+  const opponentInfo = extractPlayerDetails(topPlayer, 'Opponent');
+  const myInfo = extractPlayerDetails(bottomPlayer, '');
 
   const isBlack = board.classList.contains('flipped');
   const myColor = isBlack ? 'Black' : 'White';
@@ -63,6 +83,14 @@ function scrapeGameData() {
     isMyTurn = myClock.classList.contains('clock-player-turn');
   }
 
+  const opponentClock = document.querySelector('.clock-top');
+  let opponentTime = '';
+
+  if (opponentClock) {
+    const timeEl = opponentClock.querySelector('.clock-time-monospace');
+    if (timeEl) opponentTime = timeEl.innerText.trim();
+  }
+
   const isBot = window.location.pathname.includes('/computer');
   const mode = isBot ? 'vs Computer' : detectTimeMode(myTime);
 
@@ -71,11 +99,15 @@ function scrapeGameData() {
     gameResult,
     isBot,
     mode,
-    opponent: opponentRating ? `${opponentName} ${opponentRating}` : opponentName,
+    myUsername: myInfo.username,
+    myRating: myInfo.rating,
+    opponent: opponentInfo.username,
+    opponentRating: opponentInfo.rating,
+    opponentAvatar: opponentInfo.avatar,
     color: myColor,
     myTime,
+    opponentTime,
     isMyTurn,
-    opponentAvatar,
     gameUrl: window.location.href,
   };
 
