@@ -3,6 +3,15 @@
   "name": "Chess.com Discord RPC",
   "version": "1.0.0",
   "description": "Displays your live Chess.com info (elo, current match, etc.) on Discord Rich Presence.",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "chess-com-discord-rpc@local.custom",
+      "strict_min_version": "109.0",
+      "data_collection_permissions": {
+        "required": ["none"]
+      }
+    }
+  },
   "permissions": [],
   "host_permissions": [
     "*://*.chess.com/*"
